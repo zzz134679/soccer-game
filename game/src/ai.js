@@ -19,6 +19,7 @@ export function createPlayer(team, index, x, y) {
     stamina: 100,
     hasBall: false,
     kickCooldown: 0,
+    tackleCooldown: 0, // 抢断后的冷却：刚捅出球的后卫 1.3 秒内不能再抢、也不能立刻拿球
     diveT: 0, // 守门员扑救动画计时
     diveX: 0, diveY: 0,
   };
@@ -155,12 +156,29 @@ export function moveToward(p, target, dt, wantSprint) {
 }
 
 // AI 球员的一帧：算目标、移动、触球处理（抢断 / 接球 / 射门已在 think 内）。
-export function aiStep(p, ball, players, dt) {
+// now 是比赛时钟，用于抢断后的拿球保护期。
+export function aiStep(p, ball, players, dt, now) {
   if (p.kickCooldown > 0) p.kickCooldown -= dt;
+  if (p.tackleCooldown > 0) p.tackleCooldown -= dt;
   const target = p.index === 0 ? keeperThink(p, ball, dt) : fieldThink(p, ball, players, dt);
   moveToward(p, target, dt, target.sprint);
-  // 自由球滚到脚边：AI 停下球，变成带球。
-  if (!ball.owner && ball.z < 12 && Math.hypot(ball.x - p.x, ball.y - p.y) < PLAYER_R + BALL_R + 4) {
+  // 抢断：后卫贴住对方带球人时把球捅向身前，而不是直接把球变到自己脚下；
+  // 捅出后 0.45 秒内谁都拿不住球，免得同一帧又被拿回去。
+  const carrier = ball.owner;
+  if (carrier && carrier.team !== p.team && p.index !== 0 && p.tackleCooldown <= 0) {
+    const d = Math.hypot(ball.x - p.x, ball.y - p.y);
+    if (d < PLAYER_R + BALL_R + 6) {
+      kickBall(ball, p.x + p.faceX * 160, p.y + p.faceY * 160, 280, false);
+      ball.lastTouch = p.team;
+      ball.noTrapBefore = now + 0.45;
+      carrier.hasBall = false;
+      p.tackleCooldown = 1.3;
+      p.kickCooldown = 0.8;
+    }
+  }
+  // 自由球滚到脚边：AI 停下球，变成带球（刚被捅出的球有保护期）。
+  if (!ball.owner && ball.z < 12 && now >= (ball.noTrapBefore ?? 0)
+    && p.kickCooldown <= 0 && Math.hypot(ball.x - p.x, ball.y - p.y) < PLAYER_R + BALL_R + 4) {
     if (ballSpeed(ball) < DRIBBLE_SPEED + 60 || p.index === 0) {
       ball.owner = p;
       p.hasBall = true;

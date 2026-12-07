@@ -13,6 +13,7 @@ export function createBall() {
     spin: 0,
     owner: null, // 带球的球员对象，null 为自由球
     lastTouch: -1, // 最后触球的队伍，0 蓝 / 1 红
+    noTrapBefore: 0, // 抢断捅出球后的保护期结束时间：此前谁都拿不住球
   };
 }
 

@@ -1,7 +1,7 @@
 // 全部画面都画在这里：雨夜街头球场、灯光、雨丝、观众、球员、球、记分牌与横幅。
 // 画布按 1280×720 的逻辑尺寸缩放，任何窗口都铺满。
 import {
-  BALL_R, COLORS, GOAL_DEPTH, GOAL_MOUTH, PITCH, PLAYER_R,
+  BALL_R, COLORS, GOAL_DEPTH, GOAL_MOUTH, PITCH, PLAYER_R, TEAM_BLUE,
   TEAM_STYLE, VIEW_H, VIEW_W,
 } from './config.js';
 
@@ -281,6 +281,8 @@ export function render(ctx, game, dt, time) {
   drawGoals(ctx);
   drawCrowd(ctx, game.crowd, time);
   const players = [...game.players[0], ...game.players[1]];
+  // 按 y 排序再画：下面的球员（离观众更近）盖住上面的，站位重叠时不遮脸。
+  players.sort((a, b) => a.y - b.y);
   // 先画没球的，再画带球的，最后画球，保证球在最上层。
   for (const p of players) drawPlayer(ctx, p, p === game.captain, time);
   drawBall(ctx, game.ball);
@@ -307,12 +309,12 @@ export function render(ctx, game, dt, time) {
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText('开始比赛', VIEW_W / 2, 469);
   } else if (game.state === 'goal') {
-    drawBanner(game.lastGoal === 0 ? '进球！' : '红队进球！', game.lastGoal === 0 ? 'GOAL! 蓝队得分，观众沸腾了' : 'GOAL! 红队扳回一城', game.lastGoal === 0 ? '#ffd27a' : '#ff7b72');
+    drawBanner(ctx, game.lastGoal === 0 ? '进球！' : '红队进球！', game.lastGoal === 0 ? 'GOAL! 蓝队得分，观众沸腾了' : 'GOAL! 红队扳回一城', game.lastGoal === 0 ? '#ffd27a' : '#ff7b72');
   } else if (game.state === 'fulltime') {
     const [b, r] = game.score;
     const result = b > r ? '蓝队获胜！' : b < r ? '红队获胜' : '平局！';
     const color = b > r ? '#ffd27a' : b < r ? '#ff7b72' : '#ffffff';
-    drawBanner('比赛结束', `${b} — ${r} · ${result}　按 R 或点击重开`, color);
+    drawBanner(ctx, '比赛结束', `${b} — ${r} · ${result}　按 R 或点击重开`, color);
   } else if (game.state === 'kickoff') {
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(255,255,255,0.9)';

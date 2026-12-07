@@ -8,6 +8,7 @@ export function parseShotParams() {
   return {
     shot: q.get('shot'),
     clock: q.has('clock') ? Math.max(5, Number(q.get('clock')) || MATCH_SECONDS) : MATCH_SECONDS,
+    frame: q.has('frame'), // ?frame=1：画布固定 1280×720 居中（元素截图用，窗口尺寸调不了时）
   };
 }
 
@@ -50,7 +51,8 @@ export function applyShot(game, shot) {
     game.state = 'kickoff';
   } else if (shot === 'play') {
     placeFormation(game, 0);
-    // 队长带球突破到右路，红队 5 号贴身逼抢，红队 2 号从侧面补位。
+    // 队长带球突破到右路：身后红队 5 号正追上来（还有 110 像素才贴住），
+    // 侧面红队 2 号补位，前方蓝队 4 号跑出了接应空当。
     const cap = blue[1];
     cap.x = PITCH.x + PITCH.w * 0.62;
     cap.y = PITCH.y + PITCH.h * 0.42;
@@ -60,10 +62,10 @@ export function applyShot(game, shot) {
     game.ball.x = cap.x + 20;
     game.ball.y = cap.y + 4;
     game.ball.vx = 0; game.ball.vy = 0;
-    red[4].x = cap.x + 46; red[4].y = cap.y + 30;
-    red[1].x = cap.x + 90; red[1].y = cap.y - 70;
-    blue[4].x = cap.x - 150; blue[4].y = cap.y + 90;
-    blue[2].x = cap.x - 60; blue[2].y = cap.y - 120;
+    red[4].x = cap.x - 110; red[4].y = cap.y + 40;
+    red[1].x = cap.x + 130; red[1].y = cap.y - 90;
+    blue[4].x = cap.x + 180; blue[4].y = cap.y + 110;
+    blue[2].x = cap.x - 80; blue[2].y = cap.y - 130;
     game.score = [0, 0];
     game.clock = 87; // 1:27，比赛进行中
     game.state = 'play';
